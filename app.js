@@ -17,9 +17,12 @@ const CLIPS=[
  {id:"c4",what:"Header",at:"31:12",read:"14",clear:[],real:"ella",cover:"post",why:"The goalpost is right beside the number. It may have been read as a 1."},
  {id:"c5",what:"Big run",at:"44:50",read:"12",clear:["21","21"],real:"ava",cover:"blur"},
  {id:"c6",what:"Assist",at:"52:09",read:"7",clear:["7"],real:"zoe"}];
+// Everyday play, one per child. Used only when a child has no settled highlight, so no family gets nothing.
+const MOMENTS=[["maya","On the ball","08:15"],["ella","Good tackle","27:40"],["zoe","Quick pass","15:22"],["priya","Goal kick","40:03"],["nora","On the ball","36:20"],["ava","Throw-in","21:47"]]
+ .map(([id,what,at])=>{const n=TEAM.find(k=>k.id===id).num;return{id:"m-"+id,what,at,read:n,clear:[n],real:id}});
 
 /* ---------- Matching rules ---------- */
-const kid=id=>TEAM.find(k=>k.id===id), clip=id=>CLIPS.find(c=>c.id===id);
+const kid=id=>TEAM.find(k=>k.id===id), clip=id=>[...CLIPS,...MOMENTS].find(c=>c.id===id);
 // Easy to mix up: digits swapped (12, 21), or one digit missing or repeated (14, 4 and 1, 11).
 function alike(a,b){
   if(a===b)return false;
@@ -47,6 +50,9 @@ function place(c){
   const next=m.ask.find(k=>!a[k.id]);
   return next?{to:"wait",next,ask:m.ask}:{to:"support",why:"No parent could confirm it."};
 }
+const inReel=(list,k)=>list.filter(c=>{const p=place(c);return p.to==="reel"&&p.kid.id===k.id});
+// What one family gets: highlights if there are any, otherwise moments from the game.
+const reelFor=k=>{const h=inReel(CLIPS,k);return h.length?{list:h,kind:"highlights"}:{list:inReel(MOMENTS,k),kind:"moments"}};
 const checks=()=>CLIPS.filter(c=>match(c).ask), openCoach=()=>checks().filter(c=>!S.coach[c.id]);
 const forParent=()=>checks().filter(c=>S.coach[c.id]==="unsure");
 
@@ -103,17 +109,20 @@ function intro(){
 }
 function roster(cur){
   const ask=cur?match(cur).ask:[];
-  return `<aside class="card"><h2>Your team${tip("Green means every clip we have for this player is settled. Orange means a clip might be theirs and needs a check.","r d")}</h2><div style="margin-top:8px">${TEAM.map(k=>{
-    const mine=CLIPS.filter(c=>{const p=place(c);return p.to==="reel"&&p.kid.id===k.id}), q=openCoach().some(c=>match(c).ask.includes(k)), i=ask.indexOf(k), mix=TEAM.filter(o=>alike(o.num,k.num)).map(o=>o.num);
-    return `<div class="row ${i===0?"g":i>0?"o":""} ${S.hit===k.id?"hit":""}">${shirt(k.num)}<div class="nm">${k.name}<small>${mix.length?`Looks like ${mix.join(", ")}`:"No lookalike number"}</small></div>${q?`<span class="st no">Check</span>`:mine.length?`<span class="st ok">${mine.length} sure</span>`:`<span class="st nil">No clips</span>`}</div>`}).join("")}</div></aside>`;
+  return `<aside class="card"><h2>Your team${tip("Green means every clip we have for this player is settled. Orange means a clip might be theirs and needs a check. Game moments means no highlight was found, so we send everyday play instead.","r d")}</h2><div style="margin-top:8px">${TEAM.map(k=>{
+    const mine=inReel(CLIPS,k), q=openCoach().some(c=>match(c).ask.includes(k)), i=ask.indexOf(k), mix=TEAM.filter(o=>alike(o.num,k.num)).map(o=>o.num);
+    return `<div class="row ${i===0?"g":i>0?"o":""} ${S.hit===k.id?"hit":""}">${shirt(k.num)}<div class="nm">${k.name}<small>${mix.length?`Looks like ${mix.join(", ")}`:"No lookalike number"}</small></div>${q?`<span class="st no">Check</span>`:mine.length?`<span class="st ok">${mine.length} sure</span>`:`<span class="st nil">Game moments</span>`}</div>`}).join("")}</div></aside>`;
 }
 function coach(){
   const all=checks(), open=openCoach(), c=open[0], n=CLIPS.length-all.length;
   if(S.saved||!c){
-    const s=S.saved, last=!c, para=forParent().length;
-    return `<div class="head"><div><span class="role">You are the coach</span><h1>${last?"All checked. Thank you, coach.":"Saved"}</h1></div></div><div class="coach"><section class="card"><div class="ask"><div class="saved in">
-    ${s&&s!=="unsure"?`${shirt(kid(s).num,"#0B7A4B")}<h1>Goes in ${kid(s).name}'s reel</h1>`:s?`<h1>No problem, we'll ask the parents</h1>`:""}
-    ${last?`<p class="soft">${para?`You were not sure about ${para} clip${para>1?"s":""}. Next, we ask the parents it could belong to.`:"No parent needs to be asked. The reels are ready to go."}</p><button class="btn big" style="margin-top:12px" data-go="${para?2:3}">${para?"Ask the parents":"Send the reels"}</button>`:""}</div></div></section>${roster()}</div>`;
+    const s=S.saved, para=forParent().length;
+    const wrap=(h,b)=>`<div class="head"><div><span class="role">You are the coach</span><h1>${h}</h1></div></div><div class="coach"><section class="card in">${b}</section>${roster()}</div>`;
+    if(c)return wrap("Saved",`<div class="saved">${s!=="unsure"?`${shirt(kid(s).num,"#0B7A4B")}<h1>Goes in ${kid(s).name}'s reel</h1>`:`<h1>No problem, we'll ask the parents</h1>`}<button class="quiet" data-undo="${all.filter(x=>S.coach[x.id]).pop().id}">Undo</button></div>`);
+    const picks=all.map(x=>S.coach[x.id]), twice=picks.find((p,i)=>p!=="unsure"&&picks.indexOf(p)!==i);
+    return wrap("One last look before anything is sent",`${twice?`<div class="sum bad" role="status">You picked ${kid(twice).name} for ${picks.filter(p=>p===twice).length} clips. That can be right, one player can have two highlights. Please compare them once more.</div>`:""}
+    ${all.map(x=>{const h=S.coach[x.id];return `<div class="rev">${clipBox(x)}<div><h2>${h==="unsure"?"You couldn't tell":`${kid(h).num}, ${kid(h).name}`}</h2><p class="soft">${h==="unsure"?"We'll ask the parents":kid(h).cue}</p></div><button class="btn line" data-undo="${x.id}">Change</button></div>`}).join("")}
+    <div class="endrow"><p class="soft">${para?`Next, we ask the parents about ${para} clip${para>1?"s":""}.`:"No parent needs to be asked."}</p><button class="btn big" data-go="${para?2:3}">${para?"Ask the parents":"Send the reels"}</button></div>`);
   }
   const [g,...o]=match(c).ask, card=(k,cls,l)=>`<div class="cand ${cls}"><span class="lbl">${l}</span><div class="pic">${photo(k)}</div><div class="who"><b>${k.num}</b>${k.name}</div><div class="cues">${k.cue}</div><button class="btn ${cls}" data-pick="${k.id}" data-c="${c.id}">It's ${k.name}</button></div>`;
   return `<div class="head"><div><span class="role">You are the coach</span><h1>We're sure about ${n} clips. Help us with ${open.length}.</h1></div><span class="count">Clip ${all.indexOf(c)+1} of ${all.length} to check</span></div>
@@ -153,10 +162,10 @@ function reels(){
   const pl=CLIPS.map(c=>({c,p:place(c)})), out=pl.filter(x=>x.p.to==="reel"), sup=pl.filter(x=>x.p.to!=="reel"), wrong=out.filter(x=>x.p.kid.id!==x.c.real);
   const how={sure:"Clear number",second:"Clear on a second look",coach:"Checked by the coach",parent:"Confirmed by a parent"};
   return `<div class="head"><div><span class="role">What families get</span><h1>${wrong.length?"One slipped through. Here's the safety net.":"Every reel shows the right kid."}</h1></div>
-  <div class="sum ${wrong.length?"bad":""}">${wrong.length?`${wrong.length} clip in the wrong reel: ${wrong.map(x=>x.p.kid.name).join(", ")}. Tap "Not my child".`:`${out.length} of ${CLIPS.length} clips sent, 0 wrong kids`}${tip("Only this demo knows the true answer, because the clips are drawn. In real life, support checks 50 clips a week.","r d")}</div></div>
-  <div class="reels"><div class="grid in">${TEAM.map(k=>{const m=out.filter(x=>x.p.kid.id===k.id), i=(S.play[k.id]||0)%(m.length||1), x=m[i];
-   return `<article class="reel">${x?`<div class="clip">${draw(x.c)}<span class="lab">${x.c.what}</span><div class="bars">${m.map((_,j)=>`<i class="${j===i?"on":""}"></i>`).join("")}</div></div>`:`<div class="none">No sure clips this week, so no reel is sent. The coach is told.</div>`}
-   <div class="m"><div class="who"><b>${k.num}</b>${k.name}</div>${m.length>1?`<button class="quiet" style="padding:4px 9px;min-height:36px" data-next="${k.id}">Next clip</button>`:""}</div>${x?`<div class="f"><span>${how[x.p.how]}</span><button data-pull="${x.c.id}">Not my child</button></div>`:""}</article>`}).join("")}</div>
+  <div class="sum ${wrong.length?"bad":""}">${wrong.length?`${wrong.length} clip in the wrong reel: ${wrong.map(x=>x.p.kid.name).join(", ")}. Tap "Not my child".`:`${out.length} of ${CLIPS.length} highlights sent, 0 wrong kids`}${tip("Only this demo knows the true answer, because the clips are drawn. In real life, support checks 50 clips a week.","r d")}</div></div>
+  <div class="reels"><div class="grid in">${TEAM.map(k=>{const f=reelFor(k), m=f.list.map(c=>({c,p:place(c)})), i=(S.play[k.id]||0)%(m.length||1), x=m[i];
+   return `<article class="reel">${x?`<div class="clip">${draw(x.c)}<span class="lab">${x.c.what}</span><div class="bars">${m.map((_,j)=>`<i class="${j===i?"on":""}"></i>`).join("")}</div></div>`:`<div class="none">Nothing clear of this child yet. The coach is told today and can add a clip.</div>`}
+   <div class="m"><div class="who"><b>${k.num}</b>${k.name}</div>${m.length>1?`<button class="quiet" style="padding:4px 9px;min-height:36px" data-next="${k.id}">Next clip</button>`:""}</div>${x?`<div class="f"><span>${f.kind==="moments"?`Game moment${tip("No settled highlight in this game, so the family gets everyday play instead of nothing.")}`:how[x.p.how]}</span><button data-pull="${x.c.id}">Not my child</button></div>`:""}</article>`}).join("")}</div>
   <aside class="card"><h2>Support team${tip("Support finds the right child and writes down the cause, so the number reading can be improved.","r d")}</h2>${sup.length?`<p class="soft">In nobody's reel for now.</p>${sup.map(({c,p})=>`<div class="sup">${clipBox(c)}<div><b>${c.what}, ${c.at}</b>${p.why||"No answer before the reels went out."}</div></div>`).join("")}`:`<p class="soft" style="margin-top:6px">Nothing to look at. Every clip was settled.</p>`}</aside></div>`;
 }
 
@@ -172,7 +181,8 @@ document.addEventListener("click",e=>{
   if(b.id==="reset"){clearTimeout(timer);S=fresh()}
   else if(d.go){clearTimeout(timer);S.saved=S.hit=null;S.screen=+d.go;scrollTo(0,0)}
   else if(d.pick){S.coach[d.c]=d.pick;delete S.parent[d.c];delete S.view[d.c];S.saved=d.pick;S.hit=d.pick;clearTimeout(timer);
-    if(openCoach().length)timer=setTimeout(()=>{S.saved=S.hit=null;render()},1400)}
+    if(openCoach().length)timer=setTimeout(()=>{S.saved=S.hit=null;render()},1600)}
+  else if(d.undo){clearTimeout(timer);delete S.coach[d.undo];delete S.parent[d.undo];delete S.view[d.undo];S.saved=S.hit=null;S.screen=1}
   else if(d.view)S.view[d.c]=d.view;
   else if(d.ans){(S.parent[d.c]??={})[d.k]=d.ans;S.view[d.c]=d.ans==="yes"?d.k:null}
   else if(d.demo){S.coach.c4="unsure";delete S.parent.c4;delete S.view.c4}
