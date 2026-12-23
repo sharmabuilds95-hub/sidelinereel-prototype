@@ -105,7 +105,7 @@ function roster(cur){
   const ask=cur?match(cur).ask:[];
   return `<aside class="card"><h2>Your team${tip("Green means every clip we have for this player is settled. Orange means a clip might be theirs and needs a check.","r d")}</h2><div style="margin-top:8px">${TEAM.map(k=>{
     const mine=CLIPS.filter(c=>{const p=place(c);return p.to==="reel"&&p.kid.id===k.id}), q=openCoach().some(c=>match(c).ask.includes(k)), i=ask.indexOf(k), mix=TEAM.filter(o=>alike(o.num,k.num)).map(o=>o.num);
-    return `<div class="row ${i===0?"g":i>0?"o":""} ${S.hit===k.id?"hit":""}">${shirt(k.num)}<div class="nm">${k.name}<small>${mix.length?`Easy to mix up with ${mix.join(", ")}`:"No lookalike number"}</small></div>${q?`<span class="st no">Check</span>`:mine.length?`<span class="st ok">${mine.length} sure</span>`:`<span class="st nil">No clips</span>`}</div>`}).join("")}</div></aside>`;
+    return `<div class="row ${i===0?"g":i>0?"o":""} ${S.hit===k.id?"hit":""}">${shirt(k.num)}<div class="nm">${k.name}<small>${mix.length?`Looks like ${mix.join(", ")}`:"No lookalike number"}</small></div>${q?`<span class="st no">Check</span>`:mine.length?`<span class="st ok">${mine.length} sure</span>`:`<span class="st nil">No clips</span>`}</div>`}).join("")}</div></aside>`;
 }
 function coach(){
   const all=checks(), open=openCoach(), c=open[0], n=CLIPS.length-all.length;
@@ -139,7 +139,7 @@ function parent(){
   <div class="phone"><div class="screen"><div class="top"><span>6:05 pm</span><span>SidelineReel</span></div>${clipBox(c)}<div class="body">${!done?`<h2>Is this ${cur.name}?</h2><p class="soft" style="margin-bottom:auto">One quick check before her reel goes out.</p><button class="btn guess" data-ans="yes" data-k="${cur.id}" data-c="${c.id}">Yes, that's ${cur.name}</button><button class="btn line" data-ans="no" data-k="${cur.id}" data-c="${c.id}">Not ${cur.name}</button>`
    :p.to==="reel"?`<h2>Thank you</h2><p class="soft" style="margin-bottom:auto">This clip is now in ${cur.name}'s reel.</p><button class="btn" data-go="${more?2:3}">${more?"Next clip":"Send the reels"}</button>`
    :`<h2>Thank you</h2><p class="soft" style="margin-bottom:auto">We'll keep this clip out of every reel while our team looks.</p><button class="btn" data-go="${more?2:3}">${more?"Next clip":"Send the reels"}</button>`}</div></div></div>
-  <div>${!done?`<h2>Demo hint</h2><div class="hint"><div class="pic">${photo(cur)}</div><p>A parent knows their child at a glance. You don't, so here is ${cur.name}: <b>${cur.cue.toLowerCase()}</b>.</p></div><button class="quiet" style="margin:10px 0 0 -12px" data-ans="none" data-k="${cur.id}" data-c="${c.id}">Pretend she doesn't answer</button>`
+  <div>${!done?`<h2>Demo hint</h2><div class="hint"><div class="pic">${photo(cur)}</div><p>A parent knows their child at a glance. You don't, so here is ${cur.name}: <b>${cur.cue.toLowerCase()}</b>.</p></div><button class="quiet" style="margin:10px 0 0 -12px" data-ans="none" data-k="${cur.id}" data-c="${c.id}">Pretend there is no answer</button>`
    :`<h2>What the other family sees</h2><p class="soft" style="margin-top:8px">${others.map(k=>a[k.id]?`${k.name}'s parent answered one question and gets the normal reel.`:`${k.name}'s parent gets the normal reel. Nothing about this clip, and nothing about ${cur.name}.`).join(" ")} Any parent can still tap "Not my child" on a clip.</p>`}</div></div>`;
 }
 function reels(){
