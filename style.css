@@ -134,7 +134,7 @@ main{max-width:1300px;margin:0 auto;padding:4px 22px 40px}
 .reel .m{display:flex;justify-content:space-between;align-items:center;padding:9px 13px 4px}
 .reel .who b{font-size:32px}.reel .who{font-size:18px}
 .reel .f{display:flex;justify-content:space-between;align-items:center;padding:0 5px 7px 13px;font-size:14.5px;color:var(--soft)}
-.reel .f button{font-size:14.5px;padding:8px 9px;color:var(--guess);min-height:40px;border-radius:9px}.reel .f button:hover{background:var(--guessbg)}
+.reel .f button:not(.tip){font-size:14.5px;padding:8px 9px;color:var(--guess);min-height:40px;border-radius:9px}.reel .f button:not(.tip):hover{background:var(--guessbg)}
 .none{aspect-ratio:480/290;display:grid;place-items:center;text-align:center;background:#F3F6FB;color:var(--soft);padding:12px;font-size:15px}
 .sum{border-radius:14px;padding:11px 16px;font-weight:700;background:var(--okbg);color:#075A37}
 .sum.bad{background:var(--warnbg);color:var(--warn)}
