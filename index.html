@@ -1,3 +1,184 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SidelineReel prototype</title></head>
-<body style="font:18px system-ui;padding:40px"><h1>SidelineReel prototype</h1><p>Link test. The prototype goes here.</p></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SidelineReel: Right Kid Check (prototype)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F2F4EE;--card:#fff;--ink:#15241C;--soft:#54635A;--line:#D8DED3;--pitch:#1C7048;--pitch2:#23804F;--bib:#E8590C;--bibbg:#FFEFE4;--okbg:#E3F2E8;--num:"Barlow Condensed",Impact,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:22px 18px 60px}
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+h1{font:800 34px/1 var(--num);margin:0}
+h2{font:700 25px/1.1 var(--num);margin:0 0 4px}
+h3{font:700 19px/1.1 var(--num);margin:0}
+.sub{color:var(--soft);margin:4px 0 0}
+button{font:600 16px Barlow,system-ui,sans-serif;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);padding:10px 16px;min-height:44px;cursor:pointer}
+button.main{background:var(--ink);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--bib);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:20px 0}
+nav button{text-align:left;border-color:var(--line);background:var(--card)}
+nav button[aria-current=step]{background:var(--ink);color:#fff;border-color:var(--ink)}
+nav b{font:800 20px var(--num);margin-right:8px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+.two{display:grid;grid-template-columns:290px 1fr;gap:16px;align-items:start}
+.phones{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;margin-top:14px}
+.rost{display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line)}
+.rost input{width:62px;font:700 22px var(--num);text-align:center;border:1.5px solid var(--line);border-radius:8px;padding:4px;color:var(--ink);background:#fff}
+.clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.clip{border:1.5px solid var(--line);border-radius:12px;overflow:hidden;background:#fff}
+.clip.un{border-color:var(--bib)}
+.clip .t{padding:9px 11px 12px;font-size:14.5px}
+.clip svg,.phone svg{display:block;width:100%;background:var(--pitch)}
+.tag{display:inline-block;font-weight:700;font-size:13px;border-radius:6px;padding:2px 8px;margin-bottom:4px}
+.tag.ok{background:var(--okbg);color:#14593A}.tag.un{background:var(--bibbg);color:#9A3A06}
+.phone{background:#fff;border:9px solid var(--ink);border-radius:32px;overflow:hidden;max-width:350px;width:100%;margin:0 auto}
+.phone .in{padding:15px 16px 18px}
+.phone .top{font-size:13px;color:var(--soft);padding:9px 16px;display:flex;justify-content:space-between;border-bottom:1px solid var(--line)}
+.phone h3{font-size:25px;margin:2px 0 6px}
+.acts{display:grid;gap:8px;margin-top:12px}
+.note{font-size:13.5px;color:var(--soft);margin:10px 0 0}
+.res{border-radius:10px;padding:10px 12px;margin-top:14px;font-weight:600}
+.res.ok{background:var(--okbg)}.res.un{background:var(--bibbg)}
+.pick{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pick button[aria-pressed=true]{background:var(--ink);color:#fff}
+.reel{border-top:1px solid var(--line);padding:14px 0}
+.reel .hd{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
+.reel .n{font:800 30px/1 var(--num);color:var(--pitch);min-width:34px}
+.strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
+.strip button{font-size:14px;padding:6px 10px;margin-top:7px}
+.foot{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+.runner{animation:bob .9s ease-in-out infinite alternate}
+.cover{animation:slide 2.2s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-5px)}}
+@keyframes slide{to{transform:translateX(5px)}}
+@media (prefers-reduced-motion:reduce){.runner,.cover{animation:none}}
+@media (max-width:760px){.two{grid-template-columns:1fr}nav button{font-size:14px;padding:8px 9px}nav b{display:block}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>SidelineReel: Right Kid Check</h1><p class="sub">Sample team: Under-11 Girls. Drawn clips and made-up names.</p></div>
+  <button id="reset">Start over</button>
+</header>
+<nav id="nav" aria-label="Steps"></nav>
+<main id="main" aria-live="polite"></main>
+</div>
+<script>
+"use strict";
+const START=[
+ {id:"maya",name:"Maya",num:"14",hair:"#B5441B",skin:"#F0C4A0",tail:true,look:"red ponytail"},
+ {id:"ella",name:"Ella",num:"4",hair:"#1E1A18",skin:"#8D5A3A",tail:false,look:"short black hair"},
+ {id:"zoe",name:"Zoe",num:"7",hair:"#E3B95B",skin:"#F3CFB0",tail:true,look:"blonde ponytail"},
+ {id:"priya",name:"Priya",num:"10",hair:"#251A16",skin:"#B47B52",tail:true,look:"black ponytail"},
+ {id:"nora",name:"Nora",num:"12",hair:"#7A4A25",skin:"#EBBF9C",tail:false,look:"short brown hair"},
+ {id:"ava",name:"Ava",num:"21",hair:"#E3B95B",skin:"#F0C4A0",tail:false,look:"short blonde hair"}];
+// "read" is what the app thinks it saw. "real" only controls the drawing. The rules never look at it.
+const CLIPS=[
+ {id:"c1",what:"Goal",at:"12:40",read:"7",real:"zoe",cover:""},
+ {id:"c2",what:"Goal",at:"18:05",read:"4",real:"maya",cover:"player"},
+ {id:"c3",what:"Save",at:"23:31",read:"10",real:"priya",cover:""},
+ {id:"c4",what:"Header",at:"31:12",read:"14",real:"ella",cover:"post"},
+ {id:"c5",what:"Big run",at:"44:50",read:"12",real:"ava",cover:"blur"},
+ {id:"c6",what:"Assist",at:"52:09",read:"7",real:"zoe",cover:""}];
+let S;
+const fresh=()=>({step:1,roster:START.map(k=>({...k})),ans:{},sent:false,pulled:{},clip:null});
+// Two numbers look alike if the digits are swapped (12, 21) or one digit is missing or repeated (14, 4 and 1, 11).
+function alike(a,b){
+  if(a===b||!a||!b)return false;
+  if(a.length===2&&b.length===2)return a[0]===b[1]&&a[1]===b[0];
+  const [l,s]=a.length>b.length?[a,b]:[b,a];
+  return l.length===2&&s.length===1&&(l[0]===s||l[1]===s);
+}
+function sort(c){
+  const exact=S.roster.filter(k=>k.num===c.read), near=S.roster.filter(k=>alike(k.num,c.read));
+  const ask=[...exact,...near];
+  if(exact.length===1&&!near.length)return{sure:true,kid:exact[0],ask:[]};
+  return{sure:false,ask,why:!ask.length?`Number ${c.read} is not on the roster`:exact.length>1?`Two players have number ${c.read}`:`Read as ${c.read}, but the roster also has ${near.map(k=>k.num).join(" and ")}`};
+}
+// Where a clip ends up, from the parents' answers.
+function place(c){
+  if(S.pulled[c.id])return{to:"support",why:"A parent said this is not their child. Removed from the reel."};
+  const s=sort(c); if(s.sure)return{to:"reel",kid:s.kid};
+  if(!s.ask.length)return{to:"support",why:s.why};
+  const a=S.ans[c.id]||{}, yes=s.ask.filter(k=>a[k.id]==="yes"), no=s.ask.filter(k=>a[k.id]==="no");
+  if(yes.length>1)return{to:"support",why:"Two parents both said yes"};
+  if(no.length===s.ask.length)return{to:"support",why:"Every parent we asked said no"};
+  if(yes.length===1&&(yes.length+no.length===s.ask.length||S.sent))return{to:"reel",kid:yes[0],checked:true};
+  return S.sent?{to:"support",why:"No clear answer before send time"}:{to:"wait"};
+}
+const kid=id=>S.roster.find(k=>k.id===id);
+function draw(c){
+  const k=kid(c.real), n=k.num, two=n.length===2, f='font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" font-size="46" fill="#fff" text-anchor="middle"';
+  let t=two?`<text x="147" y="126" ${f}>${n[0]}</text><text x="171" y="126" ${f}>${n[1]}</text>`:`<text x="${c.cover==="post"?170:160}" y="126" ${f}>${n}</text>`;
+  if(c.cover==="blur")t=`<g opacity=".5">${t}</g><g opacity=".4" transform="translate(9 0)">${t}</g><g opacity=".35" transform="translate(-8 0)">${t}</g>`;
+  const cover=c.cover==="player"?`<g class="cover"><circle cx="118" cy="62" r="17" fill="#4A3326"/><path d="M84 82h66q6 2 6 10v58H82V92q0-8 2-10z" fill="#C9CED1"/><path d="M88 150h60v24H88z" fill="#2B3440"/><path d="M94 174h14v26H94zM126 174h14v26h-14z" fill="#8D5A3A"/></g>`
+    :c.cover==="post"?`<rect x="142" y="0" width="9" height="200" fill="#fff"/><rect x="0" y="0" width="151" height="8" fill="#fff"/>`:"";
+  return `<svg viewBox="0 0 320 200" role="img" aria-label="Drawn clip: ${c.what}. Player has ${k.look}.">
+  <rect width="320" height="200" fill="#1C7048"/><path d="M0 0h64v200H0zM128 0h64v200h-64zM256 0h64v200h-64z" fill="#23804F"/><path d="M0 176h320" stroke="#fff" stroke-opacity=".55" stroke-width="3"/>
+  <g class="runner"><path d="M138 170h15v30h-15zM168 170h15v30h-15z" fill="${k.skin}"/><path d="M130 144h60v30h-60z" fill="#14264A"/>
+  <path d="M120 86l-20 40 12 7 18-28zM200 86l20 40-12 7-18-28z" fill="${k.skin}"/><path d="M128 78h64q10 2 14 12l-12 18-4-5v45h-60v-45l-4 5-12-18q4-10 14-12z" fill="#D7263D"/>
+  <rect x="153" y="66" width="14" height="14" fill="${k.skin}"/><circle cx="160" cy="52" r="19" fill="${k.hair}"/>${k.tail?`<path d="M154 56h12l5 32q-11 7-22 0z" fill="${k.hair}"/>`:""}${t}</g>
+  ${cover}<circle cx="236" cy="178" r="10" fill="#fff" stroke="#15241C" stroke-width="2"/></svg>`;
+}
+const unsure=()=>CLIPS.filter(c=>!sort(c).sure&&sort(c).ask.length);
+function step1(){
+  const u=CLIPS.filter(c=>!sort(c).sure).length;
+  return `<div class="two"><section class="panel"><h2>Team roster</h2><p class="sub">Change a number and the clips sort again.</p>
+  ${S.roster.map(k=>`<label class="rost"><span>${k.name}</span><input inputmode="numeric" maxlength="2" value="${k.num}" data-num="${k.id}" aria-label="${k.name}'s number"></label>`).join("")}</section>
+  <section class="panel"><h2>${CLIPS.length-u} clips are sure, ${u} need a check</h2><p class="sub">Sure clips go straight into the reel. A clip is unsure when its number looks like another number on this team.</p>
+  <div class="clips">${CLIPS.map(c=>{const s=sort(c);return `<div class="clip ${s.sure?"":"un"}">${draw(c)}<div class="t"><span class="tag ${s.sure?"ok":"un"}">${s.sure?"Sure":"Check first"}</span><br><b>${c.what}, ${c.at}</b><br>${s.sure?`Number ${c.read}: ${s.kid.name}`:s.why}</div></div>`}).join("")}</div></section></div>
+  <div class="foot"><span></span><button class="main" data-go="2">Ask the parents</button></div>`;
+}
+function step2(){
+  const list=unsure();
+  if(!list.length)return `<section class="panel"><h2>Nothing to ask</h2><p class="sub">No two numbers on this roster look alike.</p></section><div class="foot"><button data-go="1">Back</button><button class="main" data-go="3">See the reels</button></div>`;
+  const c=list.find(x=>x.id===S.clip)||list[0], s=sort(c), p=place(c), a=S.ans[c.id]||{};
+  const msg=p.to==="reel"?`Added to ${p.kid.name}'s reel.`:p.to==="support"?`${p.why}. The support team will look. The clip stays out of every reel.`:"Waiting for answers. The clip is not in any reel yet.";
+  return `<section class="panel"><h2>Only the parents of lookalike numbers are asked</h2><p class="sub">Each phone is one parent. Answer on both and watch where the clip goes.</p>
+  <div class="pick">${list.map(x=>`<button data-clip="${x.id}" aria-pressed="${x.id===c.id}">${x.what}, ${x.at}</button>`).join("")}</div>
+  <div class="phones">${s.ask.map(k=>`<div class="phone"><div class="top"><b>SidelineReel</b><span>${k.name}'s parent</span></div>${draw(c)}<div class="in"><h3>Is this ${k.name}?</h3><div>Help us check one clip before it goes in a reel.</div>
+   ${a[k.id]?`<div class="res ${a[k.id]==="yes"?"ok":"un"}">${a[k.id]==="yes"?`You said: yes, that's ${k.name}`:`You said: not ${k.name}`}</div><div class="acts"><button data-ans="" data-kid="${k.id}" data-c="${c.id}">Change answer</button></div>`
+   :`<div class="acts"><button class="main" data-ans="yes" data-kid="${k.id}" data-c="${c.id}">Yes, that's ${k.name}</button><button data-ans="no" data-kid="${k.id}" data-c="${c.id}">Not ${k.name}</button></div>`}
+   <p class="note">For this demo: ${k.name} has ${k.look}.</p></div></div>`).join("")}</div>
+  <div class="res ${p.to==="reel"?"ok":"un"}" role="status">${msg}</div></section>
+  <div class="foot"><button data-go="1">Back</button><button class="main" data-send="1">Send time: build the reels</button></div>`;
+}
+function step3(){
+  const pl=CLIPS.map(c=>({c,p:place(c)})), sup=pl.filter(x=>x.p.to==="support"), wait=pl.filter(x=>x.p.to==="wait");
+  if(!S.sent)return `<section class="panel"><h2>Reels are not sent yet</h2><p class="sub">${wait.length} clip${wait.length===1?" is":"s are"} still waiting for a parent. At send time the reels go out without them.</p></section><div class="foot"><button data-go="2">Back</button><button class="main" data-send="1">Send time: build the reels</button></div>`;
+  return `<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><section class="panel"><h2>Reels sent on time</h2><p class="sub">The first clip is the cover picture, so an unsure clip can never be the cover.</p>
+  ${S.roster.map(k=>{const m=pl.filter(x=>x.p.to==="reel"&&x.p.kid.id===k.id);return `<div class="reel"><div class="hd"><span class="n">${k.num}</span><h3>${k.name}</h3></div>${m.length?`<div class="strip">${m.map(({c,p})=>`<div>${`<div class="clip">${draw(c)}<div class="t"><b>${c.what}</b><br>${p.checked?"Confirmed by parent":"Sure match"}</div></div>`}<button data-pull="${c.id}">Not my child</button></div>`).join("")}</div>`:`<div class="sub">No confirmed clips this week. No reel is sent, and ${k.name}'s coach is told.</div>`}</div>`}).join("")}</section>
+  <section class="panel"><h2>Support team: ${sup.length} to look at</h2><p class="sub">These clips are in nobody's reel. Support picks the right child and notes the cause, so the matching can be fixed.</p>
+  ${sup.length?`<div class="clips">${sup.map(({c,p})=>`<div class="clip un">${draw(c)}<div class="t"><b>${c.what}, ${c.at}</b><br>${p.why}</div></div>`).join("")}</div>`:`<div class="res ok">Nothing waiting.</div>`}</section></div>
+  <div class="foot"><button data-go="2">Back to the parents</button></div>`;
+}
+function render(){
+  document.getElementById("nav").innerHTML=["Sort the clips","Ask the parents","Send the reels"].map((t,i)=>`<button data-go="${i+1}" ${S.step===i+1?'aria-current="step"':""}><b>${i+1}</b>${t}</button>`).join("");
+  document.getElementById("main").innerHTML=[step1,step2,step3][S.step-1]();
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b)return; const d=b.dataset;
+  if(b.id==="reset")S=fresh();
+  else if(d.go){S.step=+d.go;scrollTo(0,0)}
+  else if(d.clip)S.clip=d.clip;
+  else if("ans" in d){(S.ans[d.c]??={})[d.kid]=d.ans;S.clip=d.c;S.sent=false}
+  else if(d.send){S.sent=true;S.step=3;scrollTo(0,0)}
+  else if(d.pull)S.pulled[d.pull]=true;
+  else return;
+  render();
+});
+document.addEventListener("change",e=>{
+  const id=e.target.dataset.num; if(!id)return;
+  const v=e.target.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"");
+  if(v)kid(id).num=v; S.ans={};S.pulled={};S.sent=false;S.clip=null;render();
+});
+S=fresh();render();
+</script>
+</body>
+</html>
