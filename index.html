@@ -51,6 +51,7 @@ nav b{font:800 20px var(--num);margin-right:8px}
 .reel .n{font:800 30px/1 var(--num);color:var(--pitch);min-width:34px}
 .strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}
 .strip button{font-size:14px;padding:6px 10px;margin-top:7px}
+.cb{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}.cb button{font-size:14px;padding:6px 11px}
 .foot{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
 .runner{animation:bob .9s ease-in-out infinite alternate}
 .cover{animation:slide 2.2s ease-in-out infinite alternate}
@@ -87,7 +88,7 @@ const CLIPS=[
  {id:"c5",what:"Big run",at:"44:50",read:"12",real:"ava",cover:"blur"},
  {id:"c6",what:"Assist",at:"52:09",read:"7",real:"zoe",cover:""}];
 let S;
-const fresh=()=>({step:1,roster:START.map(k=>({...k})),ans:{},sent:false,pulled:{},clip:null});
+const fresh=()=>({step:1,roster:START.map(k=>({...k})),ans:{},coach:{},sent:false,pulled:{},clip:null});
 // Two numbers look alike if the digits are swapped (12, 21) or one digit is missing or repeated (14, 4 and 1, 11).
 function alike(a,b){
   if(a===b||!a||!b)return false;
@@ -105,11 +106,12 @@ function sort(c){
 function place(c){
   if(S.pulled[c.id])return{to:"support",why:"A parent said this is not their child. Removed from the reel."};
   const s=sort(c); if(s.sure)return{to:"reel",kid:s.kid};
-  if(!s.ask.length)return{to:"support",why:s.why};
+  const h=S.coach[c.id]; if(h&&h!=="unsure")return{to:"reel",kid:kid(h),by:"coach"};
+  if(!s.ask.length)return h||S.sent?{to:"support",why:s.why}:{to:"wait"};
   const a=S.ans[c.id]||{}, yes=s.ask.filter(k=>a[k.id]==="yes"), no=s.ask.filter(k=>a[k.id]==="no");
   if(yes.length>1)return{to:"support",why:"Two parents both said yes"};
   if(no.length===s.ask.length)return{to:"support",why:"Every parent we asked said no"};
-  if(yes.length===1&&(yes.length+no.length===s.ask.length||S.sent))return{to:"reel",kid:yes[0],checked:true};
+  if(yes.length===1&&(yes.length+no.length===s.ask.length||S.sent))return{to:"reel",kid:yes[0],by:"parent"};
   return S.sent?{to:"support",why:"No clear answer before send time"}:{to:"wait"};
 }
 const kid=id=>S.roster.find(k=>k.id===id);
@@ -126,21 +128,27 @@ function draw(c){
   <rect x="153" y="66" width="14" height="14" fill="${k.skin}"/><circle cx="160" cy="52" r="19" fill="${k.hair}"/>${k.tail?`<path d="M154 56h12l5 32q-11 7-22 0z" fill="${k.hair}"/>`:""}${t}</g>
   ${cover}<circle cx="236" cy="178" r="10" fill="#fff" stroke="#15241C" stroke-width="2"/></svg>`;
 }
-const unsure=()=>CLIPS.filter(c=>!sort(c).sure&&sort(c).ask.length);
+// Parents are only asked about clips the coach could not settle.
+const unsure=()=>CLIPS.filter(c=>{const h=S.coach[c.id];return !sort(c).sure&&sort(c).ask.length&&(!h||h==="unsure")});
+const pairs=()=>S.roster.flatMap((a,i)=>S.roster.slice(i+1).filter(b=>alike(a.num,b.num)||a.num===b.num).map(b=>`${a.num} and ${b.num}`));
 function step1(){
-  const u=CLIPS.filter(c=>!sort(c).sure).length;
+  const todo=CLIPS.filter(c=>!sort(c).sure), left=todo.filter(c=>!S.coach[c.id]).length, pr=pairs();
   return `<div class="two"><section class="panel"><h2>Team roster</h2><p class="sub">Change a number and the clips sort again.</p>
-  ${S.roster.map(k=>`<label class="rost"><span>${k.name}</span><input inputmode="numeric" maxlength="2" value="${k.num}" data-num="${k.id}" aria-label="${k.name}'s number"></label>`).join("")}</section>
-  <section class="panel"><h2>${CLIPS.length-u} clips are sure, ${u} need a check</h2><p class="sub">Sure clips go straight into the reel. A clip is unsure when its number looks like another number on this team.</p>
-  <div class="clips">${CLIPS.map(c=>{const s=sort(c);return `<div class="clip ${s.sure?"":"un"}">${draw(c)}<div class="t"><span class="tag ${s.sure?"ok":"un"}">${s.sure?"Sure":"Check first"}</span><br><b>${c.what}, ${c.at}</b><br>${s.sure?`Number ${c.read}: ${s.kid.name}`:s.why}</div></div>`}).join("")}</div></section></div>
-  <div class="foot"><span></span><button class="main" data-go="2">Ask the parents</button></div>`;
+  ${S.roster.map(k=>`<label class="rost"><span>${k.name}</span><input inputmode="numeric" maxlength="2" value="${k.num}" data-num="${k.id}" aria-label="${k.name}'s number"></label>`).join("")}
+  <div class="res ${pr.length?"un":"ok"}">${pr.length?`Easy to mix up: ${pr.join(", ")}. Different numbers would mean fewer checks.`:"No numbers here are easy to mix up."}</div></section>
+  <section class="panel"><h2>Coach: ${left?`${left} clip${left===1?"":"s"} to check`:"all done, thank you"}</h2><p class="sub">Your game is ready. ${CLIPS.length-todo.length} of ${CLIPS.length} clips matched one player and need nothing from you. No family has seen anything yet.</p>
+  <div class="clips">${[...todo,...CLIPS.filter(c=>sort(c).sure)].map(c=>{const s=sort(c),h=S.coach[c.id],opt=s.ask.length?s.ask:S.roster;
+   return `<div class="clip ${s.sure||h?"":"un"}">${draw(c)}<div class="t"><span class="tag ${s.sure||(h&&h!=="unsure")?"ok":"un"}">${s.sure?"Sure":h==="unsure"?"Coach not sure":h?`Coach: ${kid(h).name}`:"Who is this?"}</span><br><b>${c.what}, ${c.at}</b><br>${s.sure?`Number ${c.read}: ${s.kid.name}`:s.why}
+   ${s.sure?"":h?`<div class="cb"><button data-coach="" data-c="${c.id}">Change</button></div>`:`<div class="cb">${opt.map(k=>`<button data-coach="${k.id}" data-c="${c.id}">${k.name}</button>`).join("")}<button data-coach="unsure" data-c="${c.id}">Not sure</button></div>`}</div></div>`}).join("")}</div>
+  <p class="note">For this demo: ${S.roster.map(k=>`${k.name} has ${k.look}`).join(", ")}.</p></section></div>
+  <div class="foot"><span></span>${unsure().length?`<button class="main" data-go="2">Coach's time is up: ask parents about ${unsure().length}</button>`:`<button class="main" data-send="1">Send time: build the reels</button>`}</div>`;
 }
 function step2(){
   const list=unsure();
-  if(!list.length)return `<section class="panel"><h2>Nothing to ask</h2><p class="sub">No two numbers on this roster look alike.</p></section><div class="foot"><button data-go="1">Back</button><button class="main" data-go="3">See the reels</button></div>`;
+  if(!list.length)return `<section class="panel"><h2>No parent needs to be asked</h2><p class="sub">The coach settled every clip. Families just get their reel.</p></section><div class="foot"><button data-go="1">Back</button><button class="main" data-send="1">Send time: build the reels</button></div>`;
   const c=list.find(x=>x.id===S.clip)||list[0], s=sort(c), p=place(c), a=S.ans[c.id]||{};
   const msg=p.to==="reel"?`Added to ${p.kid.name}'s reel.`:p.to==="support"?`${p.why}. The support team will look. The clip stays out of every reel.`:"Waiting for answers. The clip is not in any reel yet.";
-  return `<section class="panel"><h2>Only the parents of lookalike numbers are asked</h2><p class="sub">Each phone is one parent. Answer on both and watch where the clip goes.</p>
+  return `<section class="panel"><h2>Last resort: ask a parent</h2><p class="sub">Only for clips the coach was not sure about or did not answer. Each phone is one parent.</p>
   <div class="pick">${list.map(x=>`<button data-clip="${x.id}" aria-pressed="${x.id===c.id}">${x.what}, ${x.at}</button>`).join("")}</div>
   <div class="phones">${s.ask.map(k=>`<div class="phone"><div class="top"><b>SidelineReel</b><span>${k.name}'s parent</span></div>${draw(c)}<div class="in"><h3>Is this ${k.name}?</h3><div>Help us check one clip before it goes in a reel.</div>
    ${a[k.id]?`<div class="res ${a[k.id]==="yes"?"ok":"un"}">${a[k.id]==="yes"?`You said: yes, that's ${k.name}`:`You said: not ${k.name}`}</div><div class="acts"><button data-ans="" data-kid="${k.id}" data-c="${c.id}">Change answer</button></div>`
@@ -153,13 +161,13 @@ function step3(){
   const pl=CLIPS.map(c=>({c,p:place(c)})), sup=pl.filter(x=>x.p.to==="support"), wait=pl.filter(x=>x.p.to==="wait");
   if(!S.sent)return `<section class="panel"><h2>Reels are not sent yet</h2><p class="sub">${wait.length} clip${wait.length===1?" is":"s are"} still waiting for a parent. At send time the reels go out without them.</p></section><div class="foot"><button data-go="2">Back</button><button class="main" data-send="1">Send time: build the reels</button></div>`;
   return `<div class="two" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))"><section class="panel"><h2>Reels sent on time</h2><p class="sub">The first clip is the cover picture, so an unsure clip can never be the cover.</p>
-  ${S.roster.map(k=>{const m=pl.filter(x=>x.p.to==="reel"&&x.p.kid.id===k.id);return `<div class="reel"><div class="hd"><span class="n">${k.num}</span><h3>${k.name}</h3></div>${m.length?`<div class="strip">${m.map(({c,p})=>`<div>${`<div class="clip">${draw(c)}<div class="t"><b>${c.what}</b><br>${p.checked?"Confirmed by parent":"Sure match"}</div></div>`}<button data-pull="${c.id}">Not my child</button></div>`).join("")}</div>`:`<div class="sub">No confirmed clips this week. No reel is sent, and ${k.name}'s coach is told.</div>`}</div>`}).join("")}</section>
-  <section class="panel"><h2>Support team: ${sup.length} to look at</h2><p class="sub">These clips are in nobody's reel. Support picks the right child and notes the cause, so the matching can be fixed.</p>
+  ${S.roster.map(k=>{const m=pl.filter(x=>x.p.to==="reel"&&x.p.kid.id===k.id);return `<div class="reel"><div class="hd"><span class="n">${k.num}</span><h3>${k.name}</h3></div>${m.length?`<div class="strip">${m.map(({c,p})=>`<div>${`<div class="clip">${draw(c)}<div class="t"><b>${c.what}</b><br>${p.by?`Confirmed by ${p.by}`:"Sure match"}</div></div>`}<button data-pull="${c.id}">Not my child</button></div>`).join("")}</div>`:`<div class="sub">No confirmed clips this week. No reel is sent, and ${k.name}'s coach is told.</div>`}</div>`}).join("")}</section>
+  <section class="panel"><h2>Support team: ${sup.length} to look at</h2><p class="sub">These clips are in nobody's reel. Support notes the cause, so the matching can be fixed.</p>
   ${sup.length?`<div class="clips">${sup.map(({c,p})=>`<div class="clip un">${draw(c)}<div class="t"><b>${c.what}, ${c.at}</b><br>${p.why}</div></div>`).join("")}</div>`:`<div class="res ok">Nothing waiting.</div>`}</section></div>
-  <div class="foot"><button data-go="2">Back to the parents</button></div>`;
+  <div class="foot"><button data-go="2">Back</button></div>`;
 }
 function render(){
-  document.getElementById("nav").innerHTML=["Sort the clips","Ask the parents","Send the reels"].map((t,i)=>`<button data-go="${i+1}" ${S.step===i+1?'aria-current="step"':""}><b>${i+1}</b>${t}</button>`).join("");
+  document.getElementById("nav").innerHTML=["Coach checks","Parent, only if needed","Send the reels"].map((t,i)=>`<button data-go="${i+1}" ${S.step===i+1?'aria-current="step"':""}><b>${i+1}</b>${t}</button>`).join("");
   document.getElementById("main").innerHTML=[step1,step2,step3][S.step-1]();
 }
 document.addEventListener("click",e=>{
@@ -168,6 +176,7 @@ document.addEventListener("click",e=>{
   else if(d.go){S.step=+d.go;scrollTo(0,0)}
   else if(d.clip)S.clip=d.clip;
   else if("ans" in d){(S.ans[d.c]??={})[d.kid]=d.ans;S.clip=d.c;S.sent=false}
+  else if("coach" in d){S.coach[d.c]=d.coach;delete S.ans[d.c];S.sent=false}
   else if(d.send){S.sent=true;S.step=3;scrollTo(0,0)}
   else if(d.pull)S.pulled[d.pull]=true;
   else return;
@@ -176,7 +185,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{
   const id=e.target.dataset.num; if(!id)return;
   const v=e.target.value.replace(/\D/g,"").replace(/^0+(?=\d)/,"");
-  if(v)kid(id).num=v; S.ans={};S.pulled={};S.sent=false;S.clip=null;render();
+  if(v)kid(id).num=v; S.ans={};S.coach={};S.pulled={};S.sent=false;S.clip=null;render();
 });
 S=fresh();render();
 </script>
