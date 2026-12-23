@@ -43,7 +43,7 @@ function place(c){
   if(!m.ask.length)return{to:"support",why:"The number is not on the roster."};
   const a=S.parent[c.id]||{}, yes=m.ask.find(k=>a[k.id]==="yes");
   if(yes)return{to:"reel",kid:yes,how:"parent"};
-  // One parent at a time, best guess first.
+  // Every possible parent is asked at once. The first yes settles it.
   const next=m.ask.find(k=>!a[k.id]);
   return next?{to:"wait",next,ask:m.ask}:{to:"support",why:"No parent could confirm it."};
 }
@@ -91,12 +91,12 @@ const tip=(t,cls="")=>`<button class="tip ${cls}" aria-label="${t}">?<span>${t}<
 
 /* ---------- Screens ---------- */
 let S,timer;
-const fresh=()=>({screen:0,coach:{},parent:{},pulled:{},play:{},saved:null,hit:null});
+const fresh=()=>({screen:0,coach:{},parent:{},pulled:{},view:{},play:{},saved:null,hit:null});
 function intro(){
   const k=kid("maya");
   return `<section class="intro in"><div><h1>Every kid should see their own goal.</h1>
   <p class="lead">This is Maya, number 14. When another player hides the 1, the app reads 4, and Maya's goal lands in Ella's reel. This check stops that before any family sees it.</p>
-  <ol class="how"><li><i>1</i><span><b>The coach checks</b> only the clips the app is unsure about.</span></li><li><i>2</i><span><b>A parent is asked</b> only if the coach can't tell.</span></li><li><i>3</i><span><b>Reels never wait.</b> They go out with only the clips we are sure of.</span></li></ol>
+  <ol class="how"><li><i>1</i><span><b>The coach checks</b> only the clips the app is unsure about.</span></li><li><i>2</i><span><b>Parents are asked</b> only if the coach can't tell. The first yes settles it.</span></li><li><i>3</i><span><b>Reels never wait.</b> They go out with only the clips we are sure of.</span></li></ol>
   <button class="btn big" data-go="1">Start as the coach</button></div>
   <div class="clip story"><svg viewBox="0 0 480 360" role="img" aria-label="A player walks in front of Maya and hides the 1 on her shirt">${defs}<g transform="scale(1 1.24)">${scene}</g><g transform="translate(250 346) scale(1.4)"><g class="run">${body(k,red,navy,digits(k))}</g></g><g transform="translate(190 360) scale(1.38)"><g class="opp2">${body(rival,"#C6CED9","#2B3442","")}</g></g></svg>
   <div class="says" aria-hidden="true"><div class="a">The app reads<strong>14, Maya</strong></div><div class="b">The app reads<strong>4, Ella</strong></div></div></div></section>`;
@@ -112,8 +112,8 @@ function coach(){
   if(S.saved||!c){
     const s=S.saved, last=!c, para=forParent().length;
     return `<div class="head"><div><span class="role">You are the coach</span><h1>${last?"All checked. Thank you, coach.":"Saved"}</h1></div></div><div class="coach"><section class="card"><div class="ask"><div class="saved in">
-    ${s&&s!=="unsure"?`${shirt(kid(s).num,"#0B7A4B")}<h1>Goes in ${kid(s).name}'s reel</h1>`:s?`<h1>No problem, we'll ask a parent</h1>`:""}
-    ${last?`<p class="soft">${para?`You were not sure about ${para} clip${para>1?"s":""}. Next, we ask one parent.`:"No parent needs to be asked. The reels are ready to go."}</p><button class="btn big" style="margin-top:12px" data-go="${para?2:3}">${para?"Ask a parent":"Send the reels"}</button>`:""}</div></div></section>${roster()}</div>`;
+    ${s&&s!=="unsure"?`${shirt(kid(s).num,"#0B7A4B")}<h1>Goes in ${kid(s).name}'s reel</h1>`:s?`<h1>No problem, we'll ask the parents</h1>`:""}
+    ${last?`<p class="soft">${para?`You were not sure about ${para} clip${para>1?"s":""}. Next, we ask the parents it could belong to.`:"No parent needs to be asked. The reels are ready to go."}</p><button class="btn big" style="margin-top:12px" data-go="${para?2:3}">${para?"Ask the parents":"Send the reels"}</button>`:""}</div></div></section>${roster()}</div>`;
   }
   const [g,...o]=match(c).ask, card=(k,cls,l)=>`<div class="cand ${cls}"><span class="lbl">${l}</span><div class="pic">${photo(k)}</div><div class="who"><b>${k.num}</b>${k.name}</div><div class="cues">${k.cue}</div><button class="btn ${cls}" data-pick="${k.id}" data-c="${c.id}">It's ${k.name}</button></div>`;
   return `<div class="head"><div><span class="role">You are the coach</span><h1>We're sure about ${n} clips. Help us with ${open.length}.</h1></div><span class="count">Clip ${all.indexOf(c)+1} of ${all.length} to check</span></div>
@@ -121,7 +121,7 @@ function coach(){
    <p class="think">We think this is <em>${g.num}, ${g.name}</em>.<br>It could be <u>${o.map(k=>`${k.num}, ${k.name}`).join(" or ")}</u>.</p><p class="why">${c.why||"These two numbers are easy to mix up."}${tip("The app already looked a few seconds before and after this moment, and never saw the whole number.")}</p></div>
    <div><div class="q"><h2>Who is in the clip?${tip("These are clear pictures from the same game. Compare the hair and boots. The app does not scan faces.")}</h2></div>
    <div class="pair">${card(g,"guess","Our best guess")}${o.map(k=>card(k,"other","Could also be")).join("")}</div>
-   <div class="unsure"><button class="quiet" data-pick="unsure" data-c="${c.id}">I can't tell</button>${tip("We will ask one parent instead. The clip stays out of every reel until then.")}</div></div></div></section>${roster(c)}</div>`;
+   <div class="unsure"><button class="quiet" data-pick="unsure" data-c="${c.id}">I can't tell</button>${tip("We will ask the parents instead. The clip stays out of every reel until then.")}</div></div></div></section>${roster(c)}</div>`;
 }
 function parent(){
   const list=forParent();
@@ -131,16 +131,23 @@ function parent(){
     <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px">${un?`<button class="btn big" data-go="1">Back to the coach</button>`:`<button class="btn big" data-go="3">Send the reels</button><button class="btn big line" data-demo="1">Show me when the coach can't tell</button>`}</div></section>`;
   }
   const c=list.find(x=>place(x).to==="wait")||list[list.length-1], p=place(c), ask=match(c).ask, a=S.parent[c.id]||{};
-  const cur=p.next||(p.to==="reel"?p.kid:ask[ask.length-1]), others=ask.filter(k=>k!==cur), more=list.some(x=>x!==c&&place(x).to==="wait");
-  const state=k=>a[k.id]==="yes"?`Said yes. The clip is hers.`:a[k.id]==="no"?`Said this is not ${k.name}.`:a[k.id]==="none"?"Did not answer.":k===p.next?"Being asked now.":p.to==="reel"?"Never asked. No message sent.":"Asked only if the first parent says no.";
-  const done=p.to!=="wait";
-  return `<div class="head"><div><span class="role">You are ${cur.name}'s parent</span><h1>${done?(p.to==="reel"?"One tap, and it's settled.":"Support takes it from here."):"The coach couldn't tell, so we ask one parent."}</h1></div></div>
-  <div class="parent in"><div><h2>Who gets asked${tip("Best guess first, one family at a time. As soon as one parent says yes, we stop.")}</h2><div class="chain">${ask.map(k=>`<div class="link ${k===p.next?"now":a[k.id]?"":"wait"}">${shirt(k.num)}<div><b>${k.name}'s parent</b><span class="soft">${state(k)}</span></div></div>`).join("")}</div></div>
-  <div class="phone"><div class="screen"><div class="top"><span>6:05 pm</span><span>SidelineReel</span></div>${clipBox(c)}<div class="body">${!done?`<h2>Is this ${cur.name}?</h2><p class="soft" style="margin-bottom:auto">One quick check before this clip goes in her reel.</p><button class="btn guess" data-ans="yes" data-k="${cur.id}" data-c="${c.id}">Yes, that's ${cur.name}</button><button class="btn line" data-ans="no" data-k="${cur.id}" data-c="${c.id}">Not ${cur.name}</button>`
-   :p.to==="reel"?`<h2>Thank you</h2><p class="soft" style="margin-bottom:auto">This clip is now in ${cur.name}'s reel.</p><button class="btn" data-go="${more?2:3}">${more?"Next clip":"Send the reels"}</button>`
-   :`<h2>Thank you</h2><p class="soft" style="margin-bottom:auto">We'll keep this clip out of every reel while our team looks.</p><button class="btn" data-go="${more?2:3}">${more?"Next clip":"Send the reels"}</button>`}</div></div></div>
-  <div>${!done?`<h2>Demo hint</h2><div class="hint"><div class="pic">${photo(cur)}</div><p>A parent knows their child at a glance. You don't, so here is ${cur.name}: <b>${cur.cue.toLowerCase()}</b>.</p></div><button class="quiet" style="margin:10px 0 0 -12px" data-ans="none" data-k="${cur.id}" data-c="${c.id}">Pretend there is no answer</button>`
-   :`<h2>What the other family sees</h2><p class="soft" style="margin-top:8px">${others.map(k=>a[k.id]?`${k.name}'s parent answered one question and gets the normal reel.`:`${k.name}'s parent gets the normal reel. Nothing about this clip, and nothing about ${cur.name}.`).join(" ")} Any parent can still tap "Not my child" on a clip.</p>`}</div></div>`;
+  const more=list.some(x=>x!==c&&place(x).to==="wait"), done=p.to!=="wait";
+  const cur=kid(S.view[c.id])||p.next||p.kid||ask[0], won=p.to==="reel"&&p.kid;
+  const state=k=>a[k.id]==="yes"?"Said yes. The clip goes in her reel.":a[k.id]==="no"?`Said this is not ${k.name}.`:a[k.id]==="none"?"Did not answer.":won?"Question removed. Nothing to do.":"Asked. No answer yet.";
+  const next=`<button class="btn" data-go="${more?2:3}">${more?"Next clip":"Send the reels"}</button>`;
+  const say=(h,s)=>`<h2>${h}</h2><p class="soft" style="margin-bottom:auto">${s}</p>`;
+  const screen=won===cur?say("Thank you",`This clip is now in ${cur.name}'s reel.`)+next
+    :won?say("Nothing to do",a[cur.id]?`Thanks for answering. ${cur.name}'s reel is on its way.`:`The question is gone. ${cur.name}'s reel is on its way as normal.`)+next
+    :done?say("Thank you","We'll keep this clip out of every reel while our team looks.")+next
+    :a[cur.id]?say("Thank you",`This clip won't be in ${cur.name}'s reel.`)
+    :say(`Is this ${cur.name}?`,"One quick check before this clip goes in her reel.")+`<button class="btn guess" data-ans="yes" data-k="${cur.id}" data-c="${c.id}">Yes, that's ${cur.name}</button><button class="btn line" data-ans="no" data-k="${cur.id}" data-c="${c.id}">Not ${cur.name}</button>`;
+  const quietDone=won&&won!==cur&&!a[cur.id];
+  return `<div class="head"><div><span class="role">You are holding ${cur.name}'s parent's phone</span><h1>${won?"First yes settles it. Nobody else has to answer.":done?"Support takes it from here.":"The coach couldn't tell, so we ask both parents."}</h1></div></div>
+  <div class="parent in"><div><h2>Both got the question${tip("They are asked at the same time, so the clip is settled quickly. The first yes closes the question for everyone else.")}</h2><p class="soft">Pick whose phone to look at.</p><div class="chain">${ask.map(k=>`<button class="link ${k===cur?"now":""}" data-view="${k.id}" data-c="${c.id}" aria-pressed="${k===cur}">${shirt(k.num)}<span><b>${k.name}'s parent</b><span class="soft">${state(k)}</span></span></button>`).join("")}</div></div>
+  <div class="phone"><div class="screen"><div class="top"><span>6:05 pm</span><span>SidelineReel</span></div>${quietDone?`<div class="none" style="background:#DDF5E9">${shirt(cur.num)}</div>`:clipBox(c)}<div class="body">${screen}</div></div></div>
+  <div>${!done&&!a[cur.id]?`<h2>Demo hint</h2><div class="hint"><div class="pic">${photo(cur)}</div><p>A parent knows their child at a glance. You don't, so here is ${cur.name}: <b>${cur.cue.toLowerCase()}</b>.</p></div><button class="quiet" style="margin:10px 0 0 -12px" data-ans="none" data-k="${cur.id}" data-c="${c.id}">Pretend there is no answer</button>`
+   :won?`<h2>What the other family is told</h2><p class="soft" style="margin-top:8px">Nothing about ${won.name}, and nothing about a mix-up. They just get their normal reel. Any parent can still tap "Not my child" on a clip.</p>`
+   :done?`<h2>What happens now</h2><p class="soft" style="margin-top:8px">No parent said yes, so the clip stays out of every reel until support has looked.</p>`:`<h2>Still waiting</h2><p class="soft" style="margin-top:8px">The other parent has not answered yet. Pick their phone on the left.</p>`}</div></div>`;
 }
 function reels(){
   const pl=CLIPS.map(c=>({c,p:place(c)})), out=pl.filter(x=>x.p.to==="reel"), sup=pl.filter(x=>x.p.to!=="reel"), wrong=out.filter(x=>x.p.kid.id!==x.c.real);
@@ -156,7 +163,7 @@ function reels(){
 /* ---------- App ---------- */
 function render(){
   const done=[0,!openCoach().length,!openCoach().length&&!forParent().some(c=>place(c).to==="wait")];
-  document.getElementById("steps").innerHTML=["Coach","Parent","Reels"].map((t,i)=>`<button data-go="${i+1}" class="${S.screen>i+1&&done[i+1]?"done":""}" ${S.screen===i+1?'aria-current="step"':""}><i>${i+1}</i>${t}</button>`).join("");
+  document.getElementById("steps").innerHTML=["Coach","Parents","Reels"].map((t,i)=>`<button data-go="${i+1}" class="${S.screen>i+1&&done[i+1]?"done":""}" ${S.screen===i+1?'aria-current="step"':""}><i>${i+1}</i>${t}</button>`).join("");
   document.getElementById("main").innerHTML=[intro,coach,parent,reels][S.screen]();
 }
 function toast(t){const e=document.getElementById("toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove("on"),2600)}
@@ -164,10 +171,11 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button"); if(!b)return; const d=b.dataset;
   if(b.id==="reset"){clearTimeout(timer);S=fresh()}
   else if(d.go){clearTimeout(timer);S.saved=S.hit=null;S.screen=+d.go;scrollTo(0,0)}
-  else if(d.pick){S.coach[d.c]=d.pick;delete S.parent[d.c];S.saved=d.pick;S.hit=d.pick;clearTimeout(timer);
+  else if(d.pick){S.coach[d.c]=d.pick;delete S.parent[d.c];delete S.view[d.c];S.saved=d.pick;S.hit=d.pick;clearTimeout(timer);
     if(openCoach().length)timer=setTimeout(()=>{S.saved=S.hit=null;render()},1400)}
-  else if(d.ans)(S.parent[d.c]??={})[d.k]=d.ans;
-  else if(d.demo){S.coach.c4="unsure";delete S.parent.c4}
+  else if(d.view)S.view[d.c]=d.view;
+  else if(d.ans){(S.parent[d.c]??={})[d.k]=d.ans;S.view[d.c]=d.ans==="yes"?d.k:null}
+  else if(d.demo){S.coach.c4="unsure";delete S.parent.c4;delete S.view.c4}
   else if(d.pull){S.pulled[d.pull]=true;toast("Removed from the reel. Support will find the right child.")}
   else if(d.next)S.play[d.next]=(S.play[d.next]||0)+1;
   else return;
