@@ -72,10 +72,10 @@ nav b{font:800 20px var(--num);margin-right:8px}
 <script>
 "use strict";
 const START=[
- {id:"maya",name:"Maya",num:"14",hair:"#B5441B",skin:"#F0C4A0",tail:true,look:"red ponytail"},
+ {id:"maya",name:"Maya",num:"14",hair:"#B5441B",skin:"#F0C4A0",tail:true,look:"a red ponytail"},
  {id:"ella",name:"Ella",num:"4",hair:"#1E1A18",skin:"#8D5A3A",tail:false,look:"short black hair"},
- {id:"zoe",name:"Zoe",num:"7",hair:"#E3B95B",skin:"#F3CFB0",tail:true,look:"blonde ponytail"},
- {id:"priya",name:"Priya",num:"10",hair:"#251A16",skin:"#B47B52",tail:true,look:"black ponytail"},
+ {id:"zoe",name:"Zoe",num:"7",hair:"#E3B95B",skin:"#F3CFB0",tail:true,look:"a blonde ponytail"},
+ {id:"priya",name:"Priya",num:"10",hair:"#251A16",skin:"#B47B52",tail:true,look:"a black ponytail"},
  {id:"nora",name:"Nora",num:"12",hair:"#7A4A25",skin:"#EBBF9C",tail:false,look:"short brown hair"},
  {id:"ava",name:"Ava",num:"21",hair:"#E3B95B",skin:"#F0C4A0",tail:false,look:"short blonde hair"}];
 // "read" is what the app thinks it saw. "real" only controls the drawing. The rules never look at it.
@@ -99,7 +99,7 @@ function sort(c){
   const exact=S.roster.filter(k=>k.num===c.read), near=S.roster.filter(k=>alike(k.num,c.read));
   const ask=[...exact,...near];
   if(exact.length===1&&!near.length)return{sure:true,kid:exact[0],ask:[]};
-  return{sure:false,ask,why:!ask.length?`Number ${c.read} is not on the roster`:exact.length>1?`Two players have number ${c.read}`:`Read as ${c.read}, but the roster also has ${near.map(k=>k.num).join(" and ")}`};
+  return{sure:false,ask,why:!ask.length?`Number ${c.read} is not on the roster`:exact.length>1?`Two players have number ${c.read}`:!exact.length?`Read as ${c.read}, which is not on the roster. Closest: ${near.map(k=>k.num).join(" and ")}`:`Read as ${c.read}, but the roster also has ${near.map(k=>k.num).join(" and ")}`};
 }
 // Where a clip ends up, from the parents' answers.
 function place(c){
@@ -114,7 +114,7 @@ function place(c){
 }
 const kid=id=>S.roster.find(k=>k.id===id);
 function draw(c){
-  const k=kid(c.real), n=k.num, two=n.length===2, f='font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" font-size="46" fill="#fff" text-anchor="middle"';
+  const k=START.find(x=>x.id===c.real), n=k.num, two=n.length===2, f='font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" font-size="46" fill="#fff" text-anchor="middle"';
   let t=two?`<text x="147" y="126" ${f}>${n[0]}</text><text x="171" y="126" ${f}>${n[1]}</text>`:`<text x="${c.cover==="post"?170:160}" y="126" ${f}>${n}</text>`;
   if(c.cover==="blur")t=`<g opacity=".5">${t}</g><g opacity=".4" transform="translate(9 0)">${t}</g><g opacity=".35" transform="translate(-8 0)">${t}</g>`;
   const cover=c.cover==="player"?`<g class="cover"><circle cx="118" cy="62" r="17" fill="#4A3326"/><path d="M84 82h66q6 2 6 10v58H82V92q0-8 2-10z" fill="#C9CED1"/><path d="M88 150h60v24H88z" fill="#2B3440"/><path d="M94 174h14v26H94zM126 174h14v26h-14z" fill="#8D5A3A"/></g>`
